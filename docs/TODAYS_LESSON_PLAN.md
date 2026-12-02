@@ -8,20 +8,18 @@ Today plus the next **2 sessions**, always planned ahead. Each day has the goal,
 
 
 <details>
-<summary><b>📍 TODAY · Sat Nov 28 · Day 6 · Issue #19: run the generator as of a fixed date</b></summary>
+<summary><b>📍 TODAY · Tue Dec 1 · Day 7 · Issue #19 (finish): same hire date on Windows and Linux</b></summary>
 
-> **Resume here (Day 6 stopped at CI).** Steps 0–7 are done: PR #46 is open on `19-as-of-date`. Left to do: (1) read the CI failure on #46 yourself (test name, `>` line, both dates); (2) find why Linux draws a different hire date for the same seed (the plan is in the `docs/LEARNING_LOG.md` resume note); (3) fix it and get CI green; (4) re-check `Get-FileHash` = `D39A00DE…8347`; (5) `/review` in a new chat, then merge. Then roll to #14.
+> **Resuming Day 6.** The code is on `19-as-of-date` and PR #46 is open with `Closes #19`. It passes on Windows; **CI on Linux fails** the golden test (Linux draws 2019-01-25, Windows 2020-08-18). Today: read the failure, gather evidence on Linux, fix, get CI green, `/review` in a new chat, merge.
 
 <details>
 <summary>🎯 Goal and why it matters</summary>
 
-The manager re-ran the employee file two days apart and some hire dates moved. **It already happened in this repo:** Day 5's notes show Angel Hill (100001) hired `2020-09-10`; running the same code on Nov 28 gives `2020-09-13`. Same seed, no code change, different answer.
+The ticket's promise is "same answer anywhere". Right now Windows and Linux give employee 100001 different hire dates from the same seed and the same code. CI is the second machine that caught it.
 
-The cause is in `make_employee`: `fake.date_between(start_date="-10y", end_date="today")`. Both ends of that window are measured from *today*, so the window slides one day every day. Today you pin both ends to fixed dates, prove the CSV is identical, and add a **golden-value** test that fails loudly if the date ever drifts again.
+On the job: a recon that ties on your laptop but not on the reviewer's is not done. The fix is never "re-run until it passes". You find *why* the two disagree.
 
-Every report you sign off on is run "as of" a period end. This is the first step toward effective dating and as-of joins in Phase 2.
-
-**Pace (adjustment rule 1 from Day 5):** a worked example before each build step; you read every error first, before any hint. The `Closes #N` drill (#36, 10 min) fits into the Ship block, on this PR.
+Tutor's pre-check (Dec 1): on Windows, employee 100001 is `Angel Hill · 2020-08-18 · job 1 · salary 104572`, stable across time zones and hash seeds. Faker's date math reads as platform-independent. So the cause isn't known yet. Today you collect the evidence that names it.
 
 </details>
 
@@ -30,172 +28,117 @@ Every report you sign off on is run "as of" a period end. This is the first step
 
 | Block | What |
 |---|---|
-| Standup + review | the map · Day 5 recap · 1 due review question |
-| Lesson | as-of dates · constants (`ALL_CAPS`) · `datetime.date` · golden values |
-| Build | fingerprint before → `datetime` import + constants → fix the window → golden test → break it on purpose |
-| Check | `python -m pytest` → 4 passed · `ruff check` · `/quiz` |
-| Ship | #36 drill → PR with `Closes #19` → `/review` in a new chat → merge |
-| Cert study | GH-900: *Working with GitHub repositories* |
+| Standup + review | the map · re-check the CSV hash · 1 due review question |
+| Lesson | systematic debugging: reproduce → gather evidence where it fails → one hypothesis at a time |
+| Build | read the CI log → temporary `print` in the test → push → read Linux's captured output → fix → remove the print |
+| Check | CI green on #46 · `python -m pytest` · `ruff check` · `/quiz` |
+| Ship | one PR-body line on the Linux cause → `/review` in a new chat → merge → #19 closes |
+| Cert study | GH-900: *Introduction to GitHub* (GitHub Actions basics) |
 
 </details>
 
 <details>
-<summary>📚 Deep dive: as-of dates, constants and golden values</summary>
+<summary>📚 Deep dive: debugging something that only fails on another machine</summary>
 
-**Why the dates drift.** Faker turns `"-10y"` into "today minus 10 years" and `"today"` into today's date, every time it runs. So the window is:
+**CI runner.** The GitHub Actions job runs on a fresh Linux virtual machine (`runs-on: ubuntu-latest` in `.github/workflows/checks.yml`), installs `requirements.txt` and runs `python -m pytest`. Job analogy: a second reviewer re-footing your recon on their own computer from the source files only.
+
+**Systematic debugging.** Four moves, in order:
+1. **Reproduce:** see the failure yourself (the CI log).
+2. **Gather evidence where it fails:** you can't run code on the CI machine by hand, so you make the test *report* what it saw.
+3. **One hypothesis at a time:** each piece of evidence rules something in or out.
+4. **Fix the cause, not the symptom.** Changing the golden date to 2019-01-25 would make Linux pass and Windows fail: that's the symptom.
+
+**Two hypotheses, and the evidence that splits them:**
 
 ```text
-run on Nov 25:   2016-11-25 ──────────────── 2026-11-25
-run on Nov 26:   2016-11-26 ──────────────── 2026-11-26   (both ends slid one day)
+Windows, employee 100001:  name=Angel Hill  job_code=1  salary=104572  hire_date=2020-08-18
+Linux,   employee 100001:  name=?           job_code=?  salary=?       hire_date=2019-01-25
+
+A. name and job match, only the date differs  → the date step itself behaves differently on Linux
+B. name or job differs too                    → the random stream differs before the date is drawn
 ```
 
-The seed makes the *random draw* the same (say "a point 39% of the way along"), but 39% of a different window is a different date. A payroll report run "for the last 12 months" gives a different answer every day; a report run "for Jan 1 to Dec 31, 2026" never does.
+**pytest's captured output.** pytest hides anything `print`ed during a test, and shows it only when that test **fails**, under a heading `Captured stdout call`. The golden test fails on Linux, so a `print(first)` inside it will show up in the CI log. Report analogy: a hidden detail table that only appears when a check goes red.
 
-**The fix pins both ends.** Fixing only `end_date` isn't enough: `"-10y"` still slides.
-
-**`datetime.date`: a real date value.** `datetime` is a **built-in module** (import group 1, no pip install). Inside it, `date(year, month, day)` builds one calendar date:
-
-```python
-from datetime import date
-
-date(2026, 11, 1)   # → datetime.date(2026, 11, 1)
-```
-
-Power Query version: `#date(2026, 11, 1)`. It's a date *value*, not the text `"2026-11-01"`.
-
-**Constants: `ALL_CAPS` names.** A **constant** is a value set once at the top of a module and never changed while the program runs. Python doesn't enforce it; the capital letters are a promise to the reader ("don't reassign this"). You already use one: `JOBS` in `job_catalog.py`. Report version: the parameter "Period end = 11/01/2026" on a report's cover page. Change it in one place and the whole report follows.
-
-**Golden value test.** Type the expected answer in by hand (from a run you checked), not recomputed by the same code. If anything makes the output drift, the test fails. Recon version: tying a report to a control total from another system.
-
-**File hash: proof of "identical".** `Get-FileHash <file>` prints a fingerprint of the file's exact bytes (SHA-256). One changed character → a completely different hash. Same hash = identical file, to the last comma.
+**"Works on my machine."** The classic phrase for this bug. It's why teams run CI on a clean machine at all.
 
 </details>
 
 <details>
 <summary>🛠 Do it yourself</summary>
 
-Windows: **terminal** = the VS Code terminal at the repo root (`total-rewards-analytics`). **Editor** = the file named in each step. Inline suggestions are off; if grey text appears, press Esc.
+Windows: **terminal** = the VS Code terminal at the repo root. **Editor** = the file named in the step. Check `(.venv)` is at the start of the prompt (if not: `.venv\Scripts\Activate.ps1`). Ctrl+S before every terminal command.
 
-0. **Goal: start the ticket on its own branch.** Terminal: `git switch main`, `git pull`, then `git switch -c 19-as-of-date`. Check: `git branch` shows `* 19-as-of-date`. Uncommitted doc edits from the last two sessions come along in the working folder. That's fine as long as step 7 stages only the two ticket files by name, never everything at once.
+0. **Goal: get back on the ticket's branch.** Terminal: `git switch 19-as-of-date`, then `git pull`.
+   - git prints: `Switched to branch '19-as-of-date'` and then `Already up to date.`
+   - `git log --oneline -1` shows `ebb399b Pin hire dates…`. The three uncommitted files (`sql/practice/_template.sql`, `.claude/launch.json`, `CONTEXT.md`) come along in the folder. Don't stage them.
 
-1. **Goal: fingerprint the file before changing anything.** Terminal:
-   ```powershell
-   python generator/hello_employee.py
-   ```
-   ```powershell
-   Get-FileHash data/raw/employees.csv
-   ```
-   Copy the `Hash` value into a note. Also note the first row's `hire_date` from the printed `head()`. (Predict: will this hash match tomorrow's if we change nothing?)
+1. **Goal: the "later day" check promised in the PR.** Terminal: `python generator/hello_employee.py`, then `Get-FileHash data/raw/employees.csv`. Predict first: same hash as Nov 28 (`D39A00DE…8347`)?
+   <details><summary>Checkpoint</summary>
 
-2. **Goal: one place that says "this file is as of Nov 1, 2026".**
-   - **Task:** using the built-in `datetime` module's `date`, add an import and two constants.
-   - **Fill in:**
-     ```python
-     from datetime import ____
-     ```
-     ```python
-     AS_OF = date(____, ____, ____)
-     EARLIEST_HIRE = date(2016, 11, 1)
-     ```
-   - **Clues:** which name inside `datetime` builds a calendar date (see the deep dive)? `AS_OF` is the period-end date the ticket uses: November 1, 2026, as year, month, day.
-   - **Where it goes:**
-     1. File: `generator/hello_employee.py` (tab says `hello_employee.py`).
-     2. Spot: the import goes **before** `from pathlib import Path` (built-ins sort alphabetically, `datetime` before `pathlib`). The two constants go **after** `from job_catalog import JOBS` and its blank line, **before** `fake = Faker()`.
-     3. Action: insert (nothing is replaced).
-     4. Indent: 0 (top level) for all three lines.
-     5. Before → after:
-        ```text
-        before:                              after:
-        from pathlib import Path             from datetime import date
-                                             from pathlib import Path
-        import pandas as pd                  ...
-        ...                                  from job_catalog import JOBS
-        from job_catalog import JOBS
-                                             AS_OF = date(2026, 11, 1)
-        fake = Faker()                       EARLIEST_HIRE = date(2016, 11, 1)
-
-                                             fake = Faker()
-        ```
-   - **Check:** terminal `ruff check generator` → `All checks passed!` (`date` is used by the constants, so no F401 "imported but unused"). The constants aren't used yet; that's step 3.
-
-3. **Goal: draw hire dates from the fixed window, never "today".**
-   - **Worked example first** (a different field, same shape):
-     ```text
-     before:  fake.date_between(start_date="-30d", end_date="today")
-     after:   fake.date_between(start_date=PERIOD_START, end_date=PERIOD_END)
-     ```
-     Each text string becomes a constant name, no quotes (quotes would make it the literal text `"PERIOD_START"`).
-   - **Task:** in `make_employee`, replace both text ends of the hire-date window with your constants.
-   - **Fill in:**
-     ```python
-     hire_date = fake.date_between(start_date=____, end_date=____)
-     ```
-   - **Clues:** which constant is the earliest anyone could be hired? Which is the as-of date?
-   - **Where it goes:** file `generator/hello_employee.py`; spot: the line `hire_date = fake.date_between(start_date="-10y", end_date="today")`; action: replace `"-10y"` and `"today"` (quotes included) and nothing else; indent stays 4.
-   - **Check:** terminal `python generator/hello_employee.py`. The first row's `hire_date` changed from step 1. Write the new date down; step 4 needs it.
-   <details><summary>Hint (bigger, only after a try)</summary>
-
-   Two names, no quote marks around either. The start of the window comes first.
-   </details>
-   <details><summary>Checkpoint answer</summary>
-
-   `hire_date = fake.date_between(start_date=EARLIEST_HIRE, end_date=AS_OF)` · first employee's hire date becomes `2020-08-18`.
+   It matches. Three days later, same file on Windows: the window no longer slides.
    </details>
 
-4. **Goal: a test that fails loudly if the date ever drifts.**
-   - **Task:** add a golden-value test that builds one employee and compares its `hire_date` to the date you wrote down, typed by hand with `date(...)`.
+2. **Goal: read the CI failure yourself.** GitHub (browser): PR #46 → **Checks** tab → **checks** → expand the **Tests** step. Scroll to the red `FAILED` line. Write down: the test name, the `>` line, the `E` line, and which date came from the code (left) vs the golden value (right).
+   <details><summary>Checkpoint</summary>
+
+   `test_first_hire_date_is_pinned` · `> assert first["hire_date"] == date(2020, 8, 18)` · `E assert datetime.date(2019, 1, 25) == datetime.date(2020, 8, 18)`. Left = what Linux's code produced; right = the golden value typed in by hand.
+   </details>
+
+3. **Goal: make the test report the whole employee on Linux.**
+   - **Task:** using Python's built-in `print`, show the employee dict before the check runs.
    - **Fill in:**
      ```python
-     def test_first_hire_date_is_pinned():
-         first = build_employees(1)[____]
-         assert first[____] == date(____, ____, ____)
+     print(____)
      ```
-   - **Clues:** `build_employees(1)` returns a list with one dict in it: which position is the only one? Which key holds the hire date (look at the dict keys in `make_employee`'s `return`)? The date is the one you wrote down in step 3, as year, month, day.
+   - **Clues:** which variable holds the whole employee dict for 100001 (look at the line above the `assert`)?
    - **Where it goes:**
      1. File: `tests/test_generator.py` (tab says `test_generator.py`).
-     2. Spot: first add `from datetime import date` as the **first line** of the file, then a blank line, above `from hello_employee import build_employees`. The test goes after the last line of the file, `assert job["salary_min"] <= e["salary"] <= job["salary_max"]`, with two blank lines before it.
+     2. Spot: between `first = build_employees(1)[0]` and `assert first["hire_date"] == date(2020, 8, 18)`.
      3. Action: insert.
-     4. Indent: `def` at 0, body at 4.
-   - **Check:** terminal `python -m pytest` → `4 passed` in `tests/test_generator.py`.
+     4. Indent: 4.
+     5. Before → after:
+        ```text
+        before:                                         after:
+        first = build_employees(1)[0]                   first = build_employees(1)[0]
+        assert first["hire_date"] == date(2020, 8, 18)  print(____)
+                                                        assert first["hire_date"] == date(2020, 8, 18)
+        ```
+   - **Check:** terminal `python -m pytest tests/test_generator.py` → `4 passed`, and **no** dict on screen (passing tests hide their prints).
 
-5. **Goal: see the golden test catch drift.** Predict first: if you put `end_date="today"` back, does the test fail, and what two dates will it print? Make that one change in `hello_employee.py`, save, run `python -m pytest tests/test_generator.py`. Read the failure bottom-up: test name, line, the two dates. Write it as one sentence for the PR. Then undo (Ctrl+Z, save) and rerun → `4 passed`.
-   <details><summary>What you should see</summary>
+4. **Goal: run it on Linux.** Terminal: stage `tests/test_generator.py` by name, commit with the message `Temporary: print employee 100001 to compare Linux and Windows`, then `git push`. Predict first: A or B (deep dive)?
+   - GitHub: PR #46 → Checks → Tests → find `Captured stdout call` under the failure. Copy that one dict line into the chat.
 
-   `FAILED ... test_first_hire_date_is_pinned` with `assert datetime.date(2020, 9, 13) == datetime.date(2020, 8, 18)` if run on Nov 28 (the left date slides one day per calendar day). That's the planted bug in the code (the window), not in the rule (the golden date), so the test can fail.
-   </details>
+5. **Goal: name the cause from the evidence.** Compare the Linux dict with Windows (`Angel Hill · job 1 · 104572 · 2020-08-18`). A or B? The fix comes from that answer; we work it out together.
 
-6. **Goal: prove the file no longer depends on the day.** Terminal: run the script, `Get-FileHash data/raw/employees.csv`, note the hash. At tomorrow's standup, run both again: the hash must match. (Today's hash won't match step 1's: the dates changed on purpose.)
-
-7. **Goal: ship.** `ruff check`, `ruff format --check`, `git status` (only `generator/hello_employee.py` and `tests/test_generator.py`), commit, push, PR. **#36 drill first:** without a hint, write the PR body's first line that closes #19 on merge.
+6. **Goal: clean up and ship.** Delete the `print` line, apply the fix, `python -m pytest`, `ruff check`, commit, push. CI green. Add one line to the PR body saying what the Linux difference was. `/review` in a new chat, then merge.
 
 </details>
 
 <details>
 <summary>🔁 Review items due</summary>
 
-From `docs/REVIEW_QUEUE.md` (due Nov 28 or earlier: nearly the whole queue after two days off). Asked at standup: `return` vs `print` (5 misses, mini-ticket #20). In the Ship block: `Closes #N` (4 misses, #36). Golden values come up in step 4. The rest wait for `/quiz`: list `[0]` vs dict `["name"]`, `KeyError` vs `IndexError`, apply ×12 once, false pass.
+From `docs/REVIEW_QUEUE.md`, three days off so most of the queue is due. Asked at standup: *apply a transform once* (½ last time, 2 misses). Comes up in the build: constant name vs string literal, false pass ("a perfect result: what did it check?"). The rest wait for `/quiz`.
 
 </details>
 
 <details>
 <summary>🔗 Resources</summary>
 
-- [Python docs: `datetime.date` objects](https://docs.python.org/3/library/datetime.html#date-objects): the constructor `date(year, month, day)` and `date.today()` (the thing we're removing).
-- [Faker docs](https://faker.readthedocs.io/): search for `date_between`; it shows `start_date` / `end_date` accept a `date` object, not just text like `"-30y"`.
-- [PowerShell: `Get-FileHash`](https://learn.microsoft.com/powershell/module/microsoft.powershell.utility/get-filehash): the first example.
-- [GH-900 path](https://learn.microsoft.com/en-us/training/paths/github-foundations/): *Working with GitHub repositories*.
+- [pytest: how to capture stdout/stderr output](https://docs.pytest.org/en/stable/how-to/capture-stdout-stderr.html): why prints only appear for failing tests.
+- [pytest: how to write and report assertions](https://docs.pytest.org/en/stable/how-to/assert.html): reading the `>` and `E` lines.
+- [GH-900 path](https://learn.microsoft.com/en-us/training/paths/github-foundations/): *Introduction to GitHub*.
 
 </details>
 
 <details>
 <summary>✅ Done when</summary>
 
-- [x] No `"today"` or `"-10y"` left in the generator; `AS_OF` and `EARLIEST_HIRE` at the top
-- [x] Golden test passes; seen failing once on purpose (sentence written for the PR)
-- [x] `ruff check` clean; `python -m pytest` passes **locally** (101 passed, 5 skipped)
-- [ ] **CI green on PR #46.** It fails on Linux: the golden test gets 2019-01-25, not 2020-08-18
-- [x] `Closes #19` written without a hint (#36) · [ ] PR merged
-- [ ] Next session: the CSV hash still matches `D39A00DE…8347`
+- [ ] CSV hash on Windows still `D39A00DE…8347`
+- [ ] CI failure read and written down by Thomas
+- [ ] Linux's employee 100001 captured; cause named (A or B, then the specific reason)
+- [ ] Debug `print` removed; CI green on #46
+- [ ] PR body says what the Linux difference was; `/review` in a new chat; merged; #19 closed
 
 </details>
 
@@ -204,7 +147,104 @@ From `docs/REVIEW_QUEUE.md` (due Nov 28 or earlier: nearly the whole queue after
 ---
 
 <details>
-<summary><b>NEXT · Day 7 · Issue #14: make the generator a package (<code>python -m generator</code>)</b></summary>
+<summary><b>NEXT · Day 8 · Issue #47: every hire date falls inside the as-of window</b></summary>
+
+<details>
+<summary>🎯 Goal and why it matters</summary>
+
+The manager's ask: *nobody in a file run as of Nov 1 can show a hire date after Nov 1, or before the company's records begin.* #19 pinned the window; nothing yet tests that every employee lands inside it. This is a **range rule** over a whole table: the same idea as dbt's `accepted_range` test in Phase 3, and the recon check "no transaction dated after period end".
+
+Small ticket (0.5 session). It reuses three things you already have: the constants, the chained comparison from test 3, and the "how many did it check?" guard against a false pass.
+
+</details>
+
+<details>
+<summary>🗓 Agenda</summary>
+
+| Block | What |
+|---|---|
+| Standup + review | 1 due review question |
+| Lesson | importing constants from a module (one source of truth) · a range rule over every row |
+| Build | test that loops all 25 employees → count check → break it on purpose |
+| Check | pytest, ruff, `/quiz` |
+| Ship | PR with `Closes #47` → `/review` in a new chat → merge |
+| Cert study | GH-900: *Collaboration features* (issues) |
+
+</details>
+
+<details>
+<summary>📚 Deep dive: one source of truth for a rule</summary>
+
+**Import the constant, don't retype the date.** If the test said `date(2026, 11, 1)` and someone later moved `AS_OF`, the test would check the old date and still pass. Importing `AS_OF` from the generator means the rule lives in one place. Report analogy: every page reads "Period end" from the cover-page parameter, never a typed date.
+
+```text
+from hello_employee import AS_OF, EARLIEST_HIRE, build_employees
+```
+
+One `import` line can bring in several names, separated by commas.
+
+**A range rule over every row.** Test 3 already does this for salaries: `job["salary_min"] <= e["salary"] <= job["salary_max"]`. Same shape, different columns. SQL version: `where hire_date not between :earliest and :as_of` should return 0 rows.
+
+**Guard against a false pass.** A loop over an empty list runs 0 times and "passes". Counting what you checked (`len(employees) == 25`) proves the rule saw everyone.
+
+</details>
+
+<details>
+<summary>🛠 Do it yourself</summary>
+
+0. From `main` after #19 merged: `git switch main`, `git pull`, `git switch -c 47-hire-date-window`.
+1. **Goal: the test can see the two constants.** In `tests/test_generator.py`, change `from hello_employee import build_employees` so it also imports `AS_OF` and `EARLIEST_HIRE`.
+   <details><summary>Hint (nudge)</summary>
+
+   Same line, more names after `import`, separated by commas. Capitals sort before lowercase; `ruff check --fix` sorts them if you get the order wrong.
+   </details>
+2. **Goal: every employee inside the window.** New test `test_hire_dates_inside_as_of_window`: build 25, loop, chained comparison with the two constants.
+   <details><summary>Hint (partial code)</summary>
+
+   ```python
+   def test_hire_dates_inside_as_of_window():
+       employees = build_employees(25)
+       assert len(employees) == ____
+       for e in employees:
+           assert ____ <= e[____] <= ____
+   ```
+   </details>
+3. **Goal: see it fail on a bug in the code.** The tutor checks the planted bug really fails *before* handing it over (Day 5 and 6 lesson). Candidate: in `hello_employee.py`, `end_date=AS_OF` → `end_date=AS_OF + timedelta(days=3650)` (window ends 10 years late, so many hires land after `AS_OF`). Predict first, run, read the failure, undo.
+4. `python -m pytest` → 5 passed (generator file) · `ruff check` · PR body starts `Closes #47`.
+
+</details>
+
+<details>
+<summary>🔁 Review items due</summary>
+
+Whatever `docs/REVIEW_QUEUE.md` shows as due, most-missed first. Likely: false pass, chained comparison, `Closes #N`.
+
+</details>
+
+<details>
+<summary>🔗 Resources</summary>
+
+- [Python tutorial: modules (importing names)](https://docs.python.org/3/tutorial/modules.html): section 6.1, `from module import a, b`.
+- [Python docs: comparisons](https://docs.python.org/3/reference/expressions.html#comparisons): chained comparisons.
+- [GH-900 path](https://learn.microsoft.com/en-us/training/paths/github-foundations/): collaboration features.
+
+</details>
+
+<details>
+<summary>✅ Done when</summary>
+
+- [ ] Test checks all 25 employees against `EARLIEST_HIRE` and `AS_OF`, imported, not retyped
+- [ ] Seen failing on a planted code bug
+- [ ] pytest + ruff pass; PR merged with `Closes #47`
+
+</details>
+
+</details>
+
+---
+
+<details>
+<summary><b>NEXT +1 · Day 9 · Issue #14: make the generator a package (<code>python -m generator</code>)</b></summary>
 
 <details>
 <summary>🎯 Goal and why it matters</summary>
@@ -265,7 +305,7 @@ Run it before and after: the `Hash` value must match. Payroll version: the regis
 <details>
 <summary>🛠 Do it yourself</summary>
 
-0. From `main` after #19 is merged (CI green): `git switch -c 14-generator-package`. Check the golden test still passes after the rename: it guards the refactor too.
+0. From `main` after #47 is merged: `git switch -c 14-generator-package`. Check the golden test still passes after the rename: it guards the refactor too.
 1. Record the fingerprint *before* changing anything: `python generator/hello_employee.py`, then `Get-FileHash data/raw/employees.csv`. Copy the hash into a note.
 2. Rename the module: `git mv generator/hello_employee.py generator/employees.py`.
 3. Create `generator/__init__.py` (empty is fine; a one-line docstring is nicer).
@@ -328,7 +368,7 @@ Whatever `docs/REVIEW_QUEUE.md` shows as due that day, most-missed first. Likely
 ---
 
 <details>
-<summary><b>NEXT +1 · Day 8 · Issue #13 part 1: an org catalog and a department for every employee</b></summary>
+<summary><b>LATER · Issue #13 part 1: an org catalog and a department for every employee</b></summary>
 
 <details>
 <summary>🎯 Goal and why it matters</summary>

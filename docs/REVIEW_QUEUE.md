@@ -32,7 +32,7 @@ Rules: ask due items oldest-first, misses before new items, at most 3 review que
 | `git add` is a snapshot: a file can be staged **and** modified at once | 1 | 2026-11-24 | ½ | 1 | 2026-11-25 | Day 3 review | |
 | `git restore --staged` (unstage, keep edits) vs `git restore` (discard edits) | 1 | 2026-11-24 | new | 0 | 2026-11-25 | Day 3 review | |
 | Lookup errors: `IndexError` (position) / `KeyError` (key) / `TypeError` (wrong kind) | 2 | 2026-11-28 | ✓ | 1 | 2026-11-30 | Day 3 review | |
-| Apply a transform once (`annual_premium(monthly)`, not `(monthly * 12)`); call with `()` | 1 | 2026-11-26 | ½ | 2 | 2026-11-27 | Day 3 review | |
+| Apply a transform once (`annual_premium(monthly)`, not `(monthly * 12)`); call with `()` | 1 | 2026-12-02 | ✗ | 3 | 2026-12-03 | Day 3 review | `monthly = 450`; what does `annual_premium(monthly * 12)` return, and what's the fixed call? (Day 7: answered 5400, the value going *in*, not what comes back) |
 | Type hints: input inside `()`, output after `->` | 2 | 2026-11-24 | ✓ | 1 | 2026-11-26 | Day 3 | In `def make_employee(employee_id: int) -> dict:`, which part describes the input and which describes the output? |
 | Branch vs `main`: commits on a branch don't change `main` | 2 | 2026-11-23 | ✓ | 1 | 2026-11-25 | Day 1–2 | |
 | Lists count from 0; `[-1]` = last | 3 | 2026-11-24 | ✓ | 0 | 2026-11-28 | Day 2 | |
