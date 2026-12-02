@@ -28,4 +28,5 @@ def test_salaries_inside_pay_range():
 
 def test_first_hire_date_is_pinned():
     first = build_employees(1)[0]
+    print(first)
     assert first["hire_date"] == date(2020, 8, 18)
