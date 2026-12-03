@@ -16,8 +16,8 @@
 | dbt tests, macros, snapshots | 0 | | |
 | Power BI modeling & DAX | 2 | 2026-11-26 | In progress: studying on DataCamp alongside this project (PL-300 path). Analogies to Power Query/DAX get a one-line explanation, not assumed |
 | Power BI RLS & deployment | 1 | | |
-| GitHub Actions CI | 0 | | |
+| GitHub Actions CI | 1 | 2026-12-02 | Read a failing CI job's Tests log himself (test name, `>` and `E` lines); used a temporary print to get evidence from the Linux runner; knows `runs-on` picks the OS |
 | AWS IAM / S3 / Glue / Athena | 0 | | |
 | PySpark | 0 | | |
 | Fabric (lakehouse, KQL) | 0 | | Optional, Phase 7 |
-| Troubleshooting / incident response | 1 | 2026-11-26 | Day 5: read 3 errors himself (`KeyError`, `ValueError` line and type, the `assert` numbers); fixed 1 `SyntaxError` without reading it; once reported a predicted error as real output. In /quiz, called a dict lookup error `IndexError`. Drills start Phase 1 wk 3 |
+| Troubleshooting / incident response | 2 | 2026-12-02 | Day 7: traced a Linux-only failure with guidance: read the CI failure and Git's overwrite error himself, named the first differing field, read the library's `if platform.system()` and explained it. Still needs the method laid out; mixes up names under pressure |

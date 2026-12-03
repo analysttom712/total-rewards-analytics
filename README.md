@@ -8,12 +8,12 @@ A build-in-public analytics engineering project: a Total Rewards (compensation, 
 Total Rewards teams answer questions like: *Are we paying people inside their ranges? What does our benefits program cost per employee? Does payroll tie to the general ledger? Does our carrier's eligibility file match who we actually cover? What is each employee's total compensation package worth?* This project builds the data platform that answers them, with automated tests that catch the errors a reconciliation analyst would otherwise find by hand.
 
 ## Status
-Day 6, Phase 1 (the data generator). Built, merged and passing on `main` so far:
+Day 7, Phase 1 (the data generator). Built, merged and passing on `main` so far:
 - A seeded Python generator (Faker) that creates fictional employees with unique IDs, a job from a 5-job catalog, and a salary inside that job's pay band
 - 25 employees written to a CSV with pandas
 - pytest tests proving the output is reproducible, the employee IDs are unique and every salary sits inside its pay band
 
-In review: running the generator as of a fixed date (PR #46). It passes locally, but CI on Linux draws a different hire date for the same seed, so the next step is finding out why. After that: one command that runs the whole generator (`python -m generator`). Follow along in [`docs/blog/`](docs/blog/) and the [learning log](docs/LEARNING_LOG.md).
+In review: running the generator as of a fixed date (PR #46). CI on Linux had drawn a different hire date for the same seed; the cause was a Windows-only branch inside the Faker library, and hire dates are now drawn as a whole number of days so every machine gets the same answer. CI is green; it merges after review. Next: a test that every hire date falls inside the as-of window (#47), then one command that runs the whole generator (`python -m generator`). Follow along in [`docs/blog/`](docs/blog/) and the [learning log](docs/LEARNING_LOG.md).
 
 ## Working in this repo
 One-time setup after cloning, from the repo root:
