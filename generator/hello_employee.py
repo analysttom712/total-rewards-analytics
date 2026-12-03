@@ -1,6 +1,6 @@
 """Print 25 fake Northwind Mutual employees and create a dataframe for them."""
 
-from datetime import date
+from datetime import date, timedelta
 from pathlib import Path
 
 import pandas as pd
@@ -26,7 +26,8 @@ def make_employee(employee_id: int) -> dict:
     """Generate a fake employee record."""
     job_row = fake.random_element(JOBS)
     name = fake.first_name() + " " + fake.last_name()
-    hire_date = fake.date_between(start_date=EARLIEST_HIRE, end_date=AS_OF)
+    window_days = (AS_OF - EARLIEST_HIRE).days
+    hire_date = EARLIEST_HIRE + timedelta(days=fake.random_int(0, window_days))
     salary = fake.pyint(
         min_value=job_row["salary_min"], max_value=job_row["salary_max"]
     )
