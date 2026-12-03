@@ -857,3 +857,68 @@ Git prints `[19-as-of-date ebb399b] message` back to you. That bracket isn't par
 </details>
 
 </details>
+
+<details>
+<summary><b>Day 7 · Dec 2 · #19 finish: same hire date on Windows and Linux (PR #46)</b></summary>
+
+<details>
+<summary>Switch branches with edits in the way</summary>
+
+```powershell
+git switch 19-as-of-date            # refuses: "Your local changes ... would be overwritten"
+git switch -c day7-notes            # new branch, same commit: always allowed, edits come along
+git add docs/LEARNING_LOG.md docs/REVIEW_QUEUE.md docs/TODAYS_LESSON_PLAN.md
+git commit -m "Day 7 notes: lesson plan roll, log, review queue"
+git switch 19-as-of-date            # now allowed
+git restore generator/hello_employee.py   # throw away my edits, back to the last commit
+```
+
+</details>
+
+<details>
+<summary>Get evidence from a machine you can't touch (CI)</summary>
+
+```python
+def test_first_hire_date_is_pinned():
+    first = build_employees(1)[0]
+    print(first)                     # TEMPORARY: shows only if the test fails
+    assert first["hire_date"] == date(2019, 5, 4)
+```
+
+```powershell
+git commit -m "Temporary: print employee 100001 to compare Linux and Windows"
+git push
+gh pr checks 46                      # then GitHub: Checks -> Tests -> "Captured stdout call"
+```
+
+- Go down the fields **in the order the code draws them**; the first one that differs is where the runs split.
+- Print the variable that holds the data (`first`), not the function (`build_employees`) or another test's variable (`employees`).
+
+</details>
+
+<details>
+<summary>Draw a date the same way on every OS</summary>
+
+```python
+from datetime import date, timedelta
+
+window_days = (AS_OF - EARLIEST_HIRE).days        # date - date = timedelta; .days = whole number
+hire_date = EARLIEST_HIRE + timedelta(days=fake.random_int(0, window_days))
+```
+
+- Faker's `date_between` uses `randint` on Windows and `uniform` on Linux, so the same seed gives different dates.
+- Names, no quotes: `window_days`, not `'window_days'`.
+
+</details>
+
+<details>
+<summary>Tidy and update the PR</summary>
+
+```powershell
+ruff format tests/test_generator.py           # formatter: trailing spaces, blank lines
+gh pr edit 46 --body-file <path-to-body.md>   # replace the PR description from a file
+```
+
+</details>
+
+</details>

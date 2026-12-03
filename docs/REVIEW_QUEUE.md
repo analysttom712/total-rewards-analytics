@@ -53,13 +53,21 @@ Rules: ask due items oldest-first, misses before new items, at most 3 review que
 | pytest finds `test_*.py` files and `test_*` functions; `assert` = the check | 1 | 2026-11-25 | new | 0 | 2026-11-27 | Day 4 | |
 | Main guard `if __name__ == "__main__":` stops code running on import | 1 | 2026-11-25 | new | 0 | 2026-11-27 | Day 4 | |
 | As-of window: pin both ends with constants (`EARLIEST_HIRE`, `AS_OF`); Faker's date = window start + seeded offset, so moving the start moves every date and the golden test fails | 1 | 2026-11-28 | ✓ | 0 | 2026-11-29 | Day 6 | `EARLIEST_HIRE` changes from 2016-11-01 to 2017-01-01 and no test is touched. Does the golden hire-date test pass or fail, and why? |
-| Constant name vs string literal: `start_date=AS_OF` (the date) vs `start_date="AS_OF"` (the text, Faker `ParseError`) | 1 | 2026-11-28 | ½ | 1 | 2026-11-29 | Day 6 | What's wrong with `fake.date_between(start_date="EARLIEST_HIRE", end_date="AS_OF")`? Write the fixed line. |
+| Constant name vs string literal: `start_date=AS_OF` (the date) vs `start_date="AS_OF"` (the text, Faker `ParseError`) | 1 | 2026-12-02 | ✗ | 2 | 2026-12-03 | Day 6 (missed again Day 7: `random_int(0, 'window_days')`) | What's wrong with `fake.date_between(start_date="EARLIEST_HIRE", end_date="AS_OF")`? Write the fixed line. |
 | `git push -u origin <branch>`: links local to remote once, then plain `git push` / `git pull` | 1 | 2026-11-28 | ✓ | 0 | 2026-11-29 | Day 6 | |
 | `Get-FileHash`: SHA-256 fingerprint of a file's exact bytes; same hash = identical file | 1 | 2026-11-28 | new | 0 | 2026-11-29 | Day 6 | You run the generator Monday and Tuesday and both hashes match. What does that prove, and what would one changed comma do to the hash? |
 | `ModuleNotFoundError` for an installed package = the venv isn't active; `.venv\Scripts\Activate.ps1`, look for `(.venv)` | 1 | 2026-11-28 | new | 0 | 2026-11-29 | Day 6 | |
 | Slice `[1:25]` returns a list; position `[0]` returns one item | 1 | 2026-11-28 | new | 0 | 2026-11-29 | Day 6 | `build_employees(1)[1:25]`: what comes back, and why does `["hire_date"]` on it fail? |
 | A date plus a plain number is a `TypeError`; add a `timedelta(days=1)` | 1 | 2026-11-28 | new | 0 | 2026-11-29 | Day 6 | |
 | `ruff check` (linter: errors like `I001`, `F841`) vs `ruff format` (formatter: spacing, blank lines) | 1 | 2026-11-28 | new | 0 | 2026-11-29 | Day 6 | |
+| pytest captured stdout: `print` in a test shows only when that test **fails** (`Captured stdout call`) | 1 | 2026-12-02 | ✓ | 0 | 2026-12-03 | Day 7 | You add `print(first)` to a passing test. Where does the dict appear, and what would make it show? |
+| Systematic debugging: reproduce → gather evidence where it fails → the **first field that differs** (in the order it's computed) is where two runs split | 1 | 2026-12-02 | new | 0 | 2026-12-03 | Day 7 | Windows and Linux agree on job and name, differ on hire date and salary. Which step do you inspect first, and why not salary? |
+| Fix the cause, not the symptom: a golden value that's one machine's answer isn't golden; don't change the expected number to turn CI green | 1 | 2026-12-02 | ✓ | 0 | 2026-12-03 | Day 7 | |
+| `runs-on: ubuntu-latest` = the runner's operating system (GH-900: GitHub Actions) | 1 | 2026-12-02 | ✓ | 0 | 2026-12-03 | Day 7 | |
+| A library can branch on `platform.system()`: Faker draws dates with `randint` on Windows, `uniform` on Linux, so the same seed gives a different date | 1 | 2026-12-02 | new | 0 | 2026-12-03 | Day 7 | |
+| `date - date` → a `timedelta`; `.days` reads it as a whole number; `date + timedelta(days=n)` = n days later (DAX `DATEDIFF` / `DATEADD`) | 1 | 2026-12-02 | new | 0 | 2026-12-03 | Day 7 | What does `(date(2026, 11, 1) - date(2026, 10, 1)).days` return, and what type is it? |
+| A variable made inside one function doesn't exist in another (`employees` in the salary test isn't visible in the hire-date test) | 1 | 2026-12-02 | new | 0 | 2026-12-03 | Day 7 | |
+| `git switch` refuses when your uncommitted edits would be overwritten: commit them (or stash) first. A new branch from the same commit (`-c`) is always allowed | 1 | 2026-12-02 | new | 0 | 2026-12-03 | Day 7 | |
 
 ## Retired (✓ at box 5)
 

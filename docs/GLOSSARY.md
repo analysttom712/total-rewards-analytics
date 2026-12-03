@@ -170,5 +170,12 @@ Every symbol and term I've met, with its **real name**, what it does, and what i
 | **`timedelta`** (`timedelta(days=1)`) | A length of time you can add to a date. `date + 1` is a `TypeError`. | Adding "30 days" to an effective date, not just the number 30. |
 | **`ModuleNotFoundError`** | Python can't find a package. If the package is installed, usually the venv isn't active. | Opening a report on a machine without the connector installed. |
 | **`NameError`** | Python looked for a variable with that name and found none. Often means missing quotes: `first[hire_date]` vs `first["hire_date"]`. | A DAX measure referencing a column that doesn't exist. |
+| **CI runner** (`runs-on: ubuntu-latest`) | The fresh virtual machine GitHub Actions starts for each job. `runs-on` picks its operating system. | A second reviewer re-footing your recon on their own computer, from the source files only. |
+| **captured stdout** | pytest hides anything a test `print`s and shows it under `Captured stdout call` only when that test fails. | A detail table that only appears when a check goes red. |
+| **systematic debugging** | Reproduce the failure, gather evidence where it fails, find the **first** value that differs, fix that cause. Never re-run until it passes. | Tracing an out-of-balance recon to the first line where the two ledgers disagree. |
+| **platform switch** (`platform.system()`) | Code asking which OS it's on (`"Windows"`, `"Linux"`, `"Darwin"`) and doing something different. Faker's `date_between` has one. | A formula with a hidden `IF(region = "EU", ...)` that only one office sees. |
+| **`random.randint(a, b)` vs `random.uniform(a, b)`** | `randint`: a random whole number, both ends included. `uniform`: a random decimal. Two different calls, so the same seed gives different results. | Rounding to whole days vs keeping hours: same inputs, different totals. |
+| **`.days`** (`(AS_OF - EARLIEST_HIRE).days`) | Subtracting two dates gives a `timedelta`; `.days` reads it as a whole number (3,652 here). | DAX `DATEDIFF(start, end, DAY)`. |
+| **symptom fix vs cause fix** | Changing the expected value until a test passes hides the bug. Fixing why two runs differ removes it. | Plugging a recon difference vs finding the missing entry. |
 
 </details>

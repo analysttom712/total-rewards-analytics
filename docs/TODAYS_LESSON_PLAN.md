@@ -134,11 +134,12 @@ From `docs/REVIEW_QUEUE.md`, three days off so most of the queue is due. Asked a
 <details>
 <summary>✅ Done when</summary>
 
-- [ ] CSV hash on Windows still `D39A00DE…8347`
-- [ ] CI failure read and written down by Thomas
-- [ ] Linux's employee 100001 captured; cause named (A or B, then the specific reason)
-- [ ] Debug `print` removed; CI green on #46
-- [ ] PR body says what the Linux difference was; `/review` in a new chat; merged; #19 closed
+- [x] CSV hash on Windows still `D39A00DE…8347` (Dec 2, before the fix; after the fix it's `0C57ABA5…BBAA`)
+- [x] CI failure read and written down by Thomas
+- [x] Linux's employee 100001 captured; cause named: A (hire date first to differ), Faker's `randint` (Windows) vs `uniform` (Linux)
+- [x] Debug `print` removed; CI green on #46 (`a577278`)
+- [x] PR body says what the Linux difference was
+- [ ] `/review` in a new chat; merged; #19 closed (carried to Day 8's standup)
 
 </details>
 
@@ -148,6 +149,8 @@ From `docs/REVIEW_QUEUE.md`, three days off so most of the queue is due. Asked a
 
 <details>
 <summary><b>NEXT · Day 8 · Issue #47: every hire date falls inside the as-of window</b></summary>
+
+> **First, close out #19:** if PR #46 isn't merged yet, run `/review 46` in a new chat, act on the findings, merge, and check that #19 closed. Optional 15-minute warm-up: #49 (apply a transform once).
 
 <details>
 <summary>🎯 Goal and why it matters</summary>
@@ -209,7 +212,7 @@ One `import` line can bring in several names, separated by commas.
            assert ____ <= e[____] <= ____
    ```
    </details>
-3. **Goal: see it fail on a bug in the code.** The tutor checks the planted bug really fails *before* handing it over (Day 5 and 6 lesson). Candidate: in `hello_employee.py`, `end_date=AS_OF` → `end_date=AS_OF + timedelta(days=3650)` (window ends 10 years late, so many hires land after `AS_OF`). Predict first, run, read the failure, undo.
+3. **Goal: see it fail on a bug in the code.** The tutor checks the planted bug really fails *before* handing it over (Day 5 and 6 lesson). Candidate (checked Dec 2 against the #19 fix, `a577278`): in `hello_employee.py`, `fake.random_int(0, window_days)` → `fake.random_int(0, window_days + 3650)` (window ends 10 years late; 13 of 25 hires land after `AS_OF`). The golden hire-date test fails too, since employee 100001 moves to 2021-11-03: say so before he runs it. **Also decide inclusive vs exclusive:** `random_int(0, window_days)` can return `window_days` itself, so a hire *on* `AS_OF` is possible. `<=` on both ends matches that (like `BETWEEN`). Predict first, run, read the failure, undo.
 4. `python -m pytest` → 5 passed (generator file) · `ruff check` · PR body starts `Closes #47`.
 
 </details>

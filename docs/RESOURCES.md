@@ -54,6 +54,8 @@ Curated links by topic. `/standup` picks 2–3 for the day's concept; add new on
 - [Ruff docs](https://docs.astral.sh/ruff/): rule codes (search "F401", "I001").
 - [pytest: Get started](https://docs.pytest.org/en/stable/getting-started.html): first tests (#9).
 - [pytest: How to write and report assertions](https://docs.pytest.org/en/stable/how-to/assert.html): what pytest prints when an `assert` fails.
+- [pytest: How to capture stdout/stderr output](https://docs.pytest.org/en/stable/how-to/capture-stdout-stderr.html): why a `print` in a test shows only when it fails (Day 7).
+- [Python docs: `datetime.timedelta`](https://docs.python.org/3/library/datetime.html#timedelta-objects): date spans, `date - date`, `.days` (Day 7).
 - [Python tutorial: sets](https://docs.python.org/3/tutorial/datastructures.html#sets): distinct values; the first two paragraphs are enough.
 - [Faker docs](https://faker.readthedocs.io/): search the site for `date_between` (the old direct link to the date_time provider page now returns 404).
 - [Python docs: `datetime`](https://docs.python.org/3/library/datetime.html): the "date Objects" section, `date(year, month, day)` and `timedelta` (#19).
