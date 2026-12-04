@@ -8,12 +8,14 @@ A build-in-public analytics engineering project: a Total Rewards (compensation, 
 Total Rewards teams answer questions like: *Are we paying people inside their ranges? What does our benefits program cost per employee? Does payroll tie to the general ledger? Does our carrier's eligibility file match who we actually cover? What is each employee's total compensation package worth?* This project builds the data platform that answers them, with automated tests that catch the errors a reconciliation analyst would otherwise find by hand.
 
 ## Status
-Day 7, Phase 1 (the data generator). Built, merged and passing on `main` so far:
+Day 8, Phase 1 (the data generator). Built, merged and passing on `main` so far:
 - A seeded Python generator (Faker) that creates fictional employees with unique IDs, a job from a 5-job catalog, and a salary inside that job's pay band
+- Hire dates drawn from a fixed as-of window (Nov 1, 2016 to Nov 1, 2026), the same on Windows and Linux
 - 25 employees written to a CSV with pandas
-- pytest tests proving the output is reproducible, the employee IDs are unique and every salary sits inside its pay band
+- pytest tests proving the output is reproducible, the employee IDs are unique, every salary sits inside its pay band, the first hire date matches a hand-checked value, and every hire date falls inside the as-of window
+- CI (GitHub Actions on Linux) runs the tests, ruff and a public-repo scan on every pull request
 
-In review: running the generator as of a fixed date (PR #46). CI on Linux had drawn a different hire date for the same seed; the cause was a Windows-only branch inside the Faker library, and hire dates are now drawn as a whole number of days so every machine gets the same answer. CI is green; it merges after review. Next: a test that every hire date falls inside the as-of window (#47), then one command that runs the whole generator (`python -m generator`). Follow along in [`docs/blog/`](docs/blog/) and the [learning log](docs/LEARNING_LOG.md).
+Next: one command that runs the whole generator (`python -m generator`, #14). Follow along in [`docs/blog/`](docs/blog/) and the [learning log](docs/LEARNING_LOG.md).
 
 ## Working in this repo
 One-time setup after cloning, from the repo root:
