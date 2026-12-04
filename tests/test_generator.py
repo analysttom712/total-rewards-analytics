@@ -1,6 +1,6 @@
 from datetime import date
 
-from hello_employee import build_employees
+from hello_employee import AS_OF, EARLIEST_HIRE, build_employees
 from job_catalog import JOBS
 
 
@@ -29,3 +29,10 @@ def test_salaries_inside_pay_range():
 def test_first_hire_date_is_pinned():
     first = build_employees(1)[0]
     assert first["hire_date"] == date(2019, 5, 4)
+
+
+def test_hire_dates_inside_as_of_window():
+    employees = build_employees(25)
+    assert len(employees) == (25)
+    for e in employees:
+        assert EARLIEST_HIRE <= e["hire_date"] <= AS_OF
