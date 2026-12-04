@@ -119,7 +119,7 @@ Cert exams are scheduled when the skills are there. A target window is listed fo
 ---
 
 ## Milestone checklist
-- [ ] M0 Setup + first PR
+- [x] M0 Setup + first PR (Day 1, 2026-11-22)
 - [ ] M1 Data generator + answer key
 - [ ] M2 SQL practice set
 - [ ] M3 dbt build green + lineage
