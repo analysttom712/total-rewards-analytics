@@ -922,3 +922,62 @@ gh pr edit 46 --body-file <path-to-body.md>   # replace the PR description from 
 </details>
 
 </details>
+
+<details>
+<summary><b>Day 8 · Dec 3 · #47 every hire date inside the as-of window (PR #52)</b></summary>
+
+<details>
+<summary>Branch from GitHub's main when local main is stale</summary>
+
+```powershell
+git fetch                                        # update origin/main
+git switch -c 47-hire-date-window origin/main    # new branch from GitHub's copy; edits come along
+git push -u origin 47-hire-date-window           # first push: now tracks its own remote branch
+```
+
+</details>
+
+<details>
+<summary>A range rule over every row</summary>
+
+```python
+from hello_employee import AS_OF, EARLIEST_HIRE, build_employees   # names, no quotes
+
+
+def test_hire_dates_inside_as_of_window():
+    employees = build_employees(25)
+    assert len(employees) == 25          # guard: an empty list would "pass" the loop
+    for e in employees:
+        assert EARLIEST_HIRE <= e["hire_date"] <= AS_OF   # inclusive, like BETWEEN
+```
+
+- `len(set(employees))` fails: a set can't hold dicts (`unhashable type: 'dict'`). Uniqueness goes on the IDs.
+
+</details>
+
+<details>
+<summary>Break it on purpose, then undo</summary>
+
+```powershell
+# plant: random_int(0, window_days) -> random_int(0, window_days + 3650) in generator/hello_employee.py
+python -m pytest tests/test_generator.py     # 2 failed: the window test AND the golden date
+git restore generator/hello_employee.py      # undo the planted bug
+```
+
+</details>
+
+<details>
+<summary>Git's pager and PR checks</summary>
+
+```powershell
+git diff tests/test_generator.py             # a ":" at the bottom = pager; Space scrolls, q quits
+gh pr view 52 --json closingIssuesReferences # empty [] = the Closes line is wrong
+gh pr close 52                               # CI never started? reopen fires the workflow again
+gh pr reopen 52
+```
+
+- CI still not running: check https://www.githubstatus.com/ before touching your code.
+
+</details>
+
+</details>

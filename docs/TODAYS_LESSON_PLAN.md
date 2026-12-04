@@ -8,149 +8,9 @@ Today plus the next **2 sessions**, always planned ahead. Each day has the goal,
 
 
 <details>
-<summary><b>📍 TODAY · Tue Dec 1 · Day 7 · Issue #19 (finish): same hire date on Windows and Linux</b></summary>
+<summary><b>📍 TODAY · Thu Dec 3 · Day 8 · Issue #47: every hire date falls inside the as-of window</b></summary>
 
-> **Resuming Day 6.** The code is on `19-as-of-date` and PR #46 is open with `Closes #19`. It passes on Windows; **CI on Linux fails** the golden test (Linux draws 2019-01-25, Windows 2020-08-18). Today: read the failure, gather evidence on Linux, fix, get CI green, `/review` in a new chat, merge.
-
-<details>
-<summary>🎯 Goal and why it matters</summary>
-
-The ticket's promise is "same answer anywhere". Right now Windows and Linux give employee 100001 different hire dates from the same seed and the same code. CI is the second machine that caught it.
-
-On the job: a recon that ties on your laptop but not on the reviewer's is not done. The fix is never "re-run until it passes". You find *why* the two disagree.
-
-Tutor's pre-check (Dec 1): on Windows, employee 100001 is `Angel Hill · 2020-08-18 · job 1 · salary 104572`, stable across time zones and hash seeds. Faker's date math reads as platform-independent. So the cause isn't known yet. Today you collect the evidence that names it.
-
-</details>
-
-<details>
-<summary>🗓 Agenda</summary>
-
-| Block | What |
-|---|---|
-| Standup + review | the map · re-check the CSV hash · 1 due review question |
-| Lesson | systematic debugging: reproduce → gather evidence where it fails → one hypothesis at a time |
-| Build | read the CI log → temporary `print` in the test → push → read Linux's captured output → fix → remove the print |
-| Check | CI green on #46 · `python -m pytest` · `ruff check` · `/quiz` |
-| Ship | one PR-body line on the Linux cause → `/review` in a new chat → merge → #19 closes |
-| Cert study | GH-900: *Introduction to GitHub* (GitHub Actions basics) |
-
-</details>
-
-<details>
-<summary>📚 Deep dive: debugging something that only fails on another machine</summary>
-
-**CI runner.** The GitHub Actions job runs on a fresh Linux virtual machine (`runs-on: ubuntu-latest` in `.github/workflows/checks.yml`), installs `requirements.txt` and runs `python -m pytest`. Job analogy: a second reviewer re-footing your recon on their own computer from the source files only.
-
-**Systematic debugging.** Four moves, in order:
-1. **Reproduce:** see the failure yourself (the CI log).
-2. **Gather evidence where it fails:** you can't run code on the CI machine by hand, so you make the test *report* what it saw.
-3. **One hypothesis at a time:** each piece of evidence rules something in or out.
-4. **Fix the cause, not the symptom.** Changing the golden date to 2019-01-25 would make Linux pass and Windows fail: that's the symptom.
-
-**Two hypotheses, and the evidence that splits them:**
-
-```text
-Windows, employee 100001:  name=Angel Hill  job_code=1  salary=104572  hire_date=2020-08-18
-Linux,   employee 100001:  name=?           job_code=?  salary=?       hire_date=2019-01-25
-
-A. name and job match, only the date differs  → the date step itself behaves differently on Linux
-B. name or job differs too                    → the random stream differs before the date is drawn
-```
-
-**pytest's captured output.** pytest hides anything `print`ed during a test, and shows it only when that test **fails**, under a heading `Captured stdout call`. The golden test fails on Linux, so a `print(first)` inside it will show up in the CI log. Report analogy: a hidden detail table that only appears when a check goes red.
-
-**"Works on my machine."** The classic phrase for this bug. It's why teams run CI on a clean machine at all.
-
-</details>
-
-<details>
-<summary>🛠 Do it yourself</summary>
-
-Windows: **terminal** = the VS Code terminal at the repo root. **Editor** = the file named in the step. Check `(.venv)` is at the start of the prompt (if not: `.venv\Scripts\Activate.ps1`). Ctrl+S before every terminal command.
-
-0. **Goal: get back on the ticket's branch.** Terminal: `git switch 19-as-of-date`, then `git pull`.
-   - git prints: `Switched to branch '19-as-of-date'` and then `Already up to date.`
-   - `git log --oneline -1` shows `ebb399b Pin hire dates…`. The three uncommitted files (`sql/practice/_template.sql`, `.claude/launch.json`, `CONTEXT.md`) come along in the folder. Don't stage them.
-
-1. **Goal: the "later day" check promised in the PR.** Terminal: `python generator/hello_employee.py`, then `Get-FileHash data/raw/employees.csv`. Predict first: same hash as Nov 28 (`D39A00DE…8347`)?
-   <details><summary>Checkpoint</summary>
-
-   It matches. Three days later, same file on Windows: the window no longer slides.
-   </details>
-
-2. **Goal: read the CI failure yourself.** GitHub (browser): PR #46 → **Checks** tab → **checks** → expand the **Tests** step. Scroll to the red `FAILED` line. Write down: the test name, the `>` line, the `E` line, and which date came from the code (left) vs the golden value (right).
-   <details><summary>Checkpoint</summary>
-
-   `test_first_hire_date_is_pinned` · `> assert first["hire_date"] == date(2020, 8, 18)` · `E assert datetime.date(2019, 1, 25) == datetime.date(2020, 8, 18)`. Left = what Linux's code produced; right = the golden value typed in by hand.
-   </details>
-
-3. **Goal: make the test report the whole employee on Linux.**
-   - **Task:** using Python's built-in `print`, show the employee dict before the check runs.
-   - **Fill in:**
-     ```python
-     print(____)
-     ```
-   - **Clues:** which variable holds the whole employee dict for 100001 (look at the line above the `assert`)?
-   - **Where it goes:**
-     1. File: `tests/test_generator.py` (tab says `test_generator.py`).
-     2. Spot: between `first = build_employees(1)[0]` and `assert first["hire_date"] == date(2020, 8, 18)`.
-     3. Action: insert.
-     4. Indent: 4.
-     5. Before → after:
-        ```text
-        before:                                         after:
-        first = build_employees(1)[0]                   first = build_employees(1)[0]
-        assert first["hire_date"] == date(2020, 8, 18)  print(____)
-                                                        assert first["hire_date"] == date(2020, 8, 18)
-        ```
-   - **Check:** terminal `python -m pytest tests/test_generator.py` → `4 passed`, and **no** dict on screen (passing tests hide their prints).
-
-4. **Goal: run it on Linux.** Terminal: stage `tests/test_generator.py` by name, commit with the message `Temporary: print employee 100001 to compare Linux and Windows`, then `git push`. Predict first: A or B (deep dive)?
-   - GitHub: PR #46 → Checks → Tests → find `Captured stdout call` under the failure. Copy that one dict line into the chat.
-
-5. **Goal: name the cause from the evidence.** Compare the Linux dict with Windows (`Angel Hill · job 1 · 104572 · 2020-08-18`). A or B? The fix comes from that answer; we work it out together.
-
-6. **Goal: clean up and ship.** Delete the `print` line, apply the fix, `python -m pytest`, `ruff check`, commit, push. CI green. Add one line to the PR body saying what the Linux difference was. `/review` in a new chat, then merge.
-
-</details>
-
-<details>
-<summary>🔁 Review items due</summary>
-
-From `docs/REVIEW_QUEUE.md`, three days off so most of the queue is due. Asked at standup: *apply a transform once* (½ last time, 2 misses). Comes up in the build: constant name vs string literal, false pass ("a perfect result: what did it check?"). The rest wait for `/quiz`.
-
-</details>
-
-<details>
-<summary>🔗 Resources</summary>
-
-- [pytest: how to capture stdout/stderr output](https://docs.pytest.org/en/stable/how-to/capture-stdout-stderr.html): why prints only appear for failing tests.
-- [pytest: how to write and report assertions](https://docs.pytest.org/en/stable/how-to/assert.html): reading the `>` and `E` lines.
-- [GH-900 path](https://learn.microsoft.com/en-us/training/paths/github-foundations/): *Introduction to GitHub*.
-
-</details>
-
-<details>
-<summary>✅ Done when</summary>
-
-- [x] CSV hash on Windows still `D39A00DE…8347` (Dec 2, before the fix; after the fix it's `0C57ABA5…BBAA`)
-- [x] CI failure read and written down by Thomas
-- [x] Linux's employee 100001 captured; cause named: A (hire date first to differ), Faker's `randint` (Windows) vs `uniform` (Linux)
-- [x] Debug `print` removed; CI green on #46 (`a577278`)
-- [x] PR body says what the Linux difference was
-- [ ] `/review` in a new chat; merged; #19 closed (carried to Day 8's standup)
-
-</details>
-
-</details>
-
----
-
-<details>
-<summary><b>NEXT · Day 8 · Issue #47: every hire date falls inside the as-of window</b></summary>
-
-> **First, close out #19:** if PR #46 isn't merged yet, run `/review 46` in a new chat, act on the findings, merge, and check that #19 closed. Optional 15-minute warm-up: #49 (apply a transform once).
+> **#19 is closed.** PR #46 merged Dec 3 (CI green on Linux) and #19 closed, but it merged **without** a `/review` in a new chat. Worth a one-line note in the sprint review, no action today. Your working copy is still on `day7-notes`, which doesn't have the #46 code: step 0 moves you to `main`.
 
 <details>
 <summary>🎯 Goal and why it matters</summary>
@@ -166,9 +26,9 @@ Small ticket (0.5 session). It reuses three things you already have: the constan
 
 | Block | What |
 |---|---|
-| Standup + review | 1 due review question |
+| Standup + review | the map · 1 due review question |
 | Lesson | importing constants from a module (one source of truth) · a range rule over every row |
-| Build | test that loops all 25 employees → count check → break it on purpose |
+| Build | import the constants → test loops all 25 → count check → break it on purpose |
 | Check | pytest, ruff, `/quiz` |
 | Ship | PR with `Closes #47` → `/review` in a new chat → merge |
 | Cert study | GH-900: *Collaboration features* (issues) |
@@ -184,43 +44,80 @@ Small ticket (0.5 session). It reuses three things you already have: the constan
 from hello_employee import AS_OF, EARLIEST_HIRE, build_employees
 ```
 
-One `import` line can bring in several names, separated by commas.
+One `import` line can bring in several names, separated by commas. Once imported, `AS_OF` is a **name** (no quotes). `"AS_OF"` with quotes is a **string literal**: five letters of text, not a date (Day 6 and 7 misses).
 
 **A range rule over every row.** Test 3 already does this for salaries: `job["salary_min"] <= e["salary"] <= job["salary_max"]`. Same shape, different columns. SQL version: `where hire_date not between :earliest and :as_of` should return 0 rows.
 
+**Inclusive ends.** `fake.random_int(0, window_days)` can return `window_days` itself, so a hire *on* `AS_OF` is possible. `<=` on both ends allows it, like SQL `BETWEEN`.
+
 **Guard against a false pass.** A loop over an empty list runs 0 times and "passes". Counting what you checked (`len(employees) == 25`) proves the rule saw everyone.
+
+**Today's real data (tutor check, Dec 3, `main` at `ef5b67d`):** 25 employees, earliest hire 2017-05-07, latest 2026-10-03. All inside the window.
 
 </details>
 
 <details>
 <summary>🛠 Do it yourself</summary>
 
-0. From `main` after #19 merged: `git switch main`, `git pull`, `git switch -c 47-hire-date-window`.
-1. **Goal: the test can see the two constants.** In `tests/test_generator.py`, change `from hello_employee import build_employees` so it also imports `AS_OF` and `EARLIEST_HIRE`.
-   <details><summary>Hint (nudge)</summary>
+Windows: **terminal** = the VS Code terminal at the repo root. Check `(.venv)` at the start of the prompt (if not: `.venv\Scripts\Activate.ps1`). Ctrl+S before every terminal command.
 
-   Same line, more names after `import`, separated by commas. Capitals sort before lowercase; `ruff check --fix` sorts them if you get the order wrong.
+0. **Goal: start from the code #46 merged.** Terminal: `git switch main`, then `git pull`, then `git switch -c 47-hire-date-window`.
+   - git prints: `Switched to a new branch '47-hire-date-window'`
+   - The three uncommitted files (`sql/practice/_template.sql`, `.claude/launch.json`, `CONTEXT.md`) come along. Don't stage them.
+
+1. **Goal: the test file can see the two constants.**
+   - **Task:** extend the existing `from … import` line so it brings in `AS_OF` and `EARLIEST_HIRE` too.
+   - **Fill in:** `from hello_employee import ____, ____, build_employees`
+   - **Clues:** which two constant names at the top of `generator/hello_employee.py` hold the window's end and start? Capitals sort before lowercase (`ruff check --fix` sorts them if not).
+   - **Where it goes:** File `tests/test_generator.py` (tab says `test_generator.py`). Spot: the line `from hello_employee import build_employees`. Action: replace that whole line. The line above that stays: `from datetime import date` (then a blank line). Indent 0.
+     ```text
+     before:                                       after:
+     from datetime import date                     from datetime import date
+
+     from hello_employee import build_employees    from hello_employee import ____, ____, build_employees
+     ```
+   - **Check:** `python -m pytest tests/test_generator.py` → `4 passed`.
+   <details><summary>Checkpoint</summary>
+
+   `from hello_employee import AS_OF, EARLIEST_HIRE, build_employees`
    </details>
-2. **Goal: every employee inside the window.** New test `test_hire_dates_inside_as_of_window`: build 25, loop, chained comparison with the two constants.
-   <details><summary>Hint (partial code)</summary>
+
+2. **Goal: every employee inside the window.**
+   - **Task:** a new pytest function that builds 25 employees, checks the count, then loops with a chained comparison.
+   - **Fill in:**
+     ```python
+     def test_hire_dates_inside_as_of_window():
+         employees = build_employees(25)
+         assert len(employees) == ____
+         for e in employees:
+             assert ____ <= e[____] <= ____
+     ```
+   - **Clues:** how many did you ask for? Which constant is the earliest a hire can be, which the latest? Which dict key holds when the person started (quotes: it's a key)? The constants get no quotes: they're names.
+   - **Where it goes:** File `tests/test_generator.py`. Spot: after the last line of the file, `    assert first["hire_date"] == date(2019, 5, 4)`. Action: insert two blank lines, then the function. Indent 0 for `def`, 4 inside, 8 inside the loop.
+   - **Check:** `python -m pytest tests/test_generator.py` → `5 passed`.
+   <details><summary>Checkpoint</summary>
 
    ```python
-   def test_hire_dates_inside_as_of_window():
-       employees = build_employees(25)
-       assert len(employees) == ____
-       for e in employees:
-           assert ____ <= e[____] <= ____
+   assert len(employees) == 25
+   for e in employees:
+       assert EARLIEST_HIRE <= e["hire_date"] <= AS_OF
    ```
    </details>
-3. **Goal: see it fail on a bug in the code.** The tutor checks the planted bug really fails *before* handing it over (Day 5 and 6 lesson). Candidate (checked Dec 2 against the #19 fix, `a577278`): in `hello_employee.py`, `fake.random_int(0, window_days)` → `fake.random_int(0, window_days + 3650)` (window ends 10 years late; 13 of 25 hires land after `AS_OF`). The golden hire-date test fails too, since employee 100001 moves to 2021-11-03: say so before he runs it. **Also decide inclusive vs exclusive:** `random_int(0, window_days)` can return `window_days` itself, so a hire *on* `AS_OF` is possible. `<=` on both ends matches that (like `BETWEEN`). Predict first, run, read the failure, undo.
-4. `python -m pytest` → 5 passed (generator file) · `ruff check` · PR body starts `Closes #47`.
+
+3. **Goal: see it fail on a bug in the code.** Checked by the tutor Dec 3: in `generator/hello_employee.py`, change `fake.random_int(0, window_days)` to `fake.random_int(0, window_days + 3650)` (the window ends 10 years late). Predict first: which tests fail? Run, read the failure, then `git restore generator/hello_employee.py`.
+   <details><summary>Checkpoint</summary>
+
+   Two fail. The new test stops at employee 100004, hired 2031-05-30 (13 of 25 land after `AS_OF`; a loop's `assert` stops at the first bad row). The golden test fails too: employee 100001 moves to 2021-11-03, because the bigger range changes the draw.
+   </details>
+
+4. **Goal: ship.** `python -m pytest` and `ruff check` pass. Stage `tests/test_generator.py` by name, commit, `git push -u origin 47-hire-date-window`, open the PR with `Closes #47` as the first line of the body.
 
 </details>
 
 <details>
 <summary>🔁 Review items due</summary>
 
-Whatever `docs/REVIEW_QUEUE.md` shows as due, most-missed first. Likely: false pass, chained comparison, `Closes #N`.
+Most of the Day 7 queue is due today. At standup: *apply a transform once* (3 misses, mini-ticket #49). Comes up in the build: constant name vs string literal (step 2), false pass (the count line), chained comparison. The rest wait for `/quiz`.
 
 </details>
 
@@ -236,9 +133,11 @@ Whatever `docs/REVIEW_QUEUE.md` shows as due, most-missed first. Likely: false p
 <details>
 <summary>✅ Done when</summary>
 
-- [ ] Test checks all 25 employees against `EARLIEST_HIRE` and `AS_OF`, imported, not retyped
-- [ ] Seen failing on a planted code bug
-- [ ] pytest + ruff pass; PR merged with `Closes #47`
+- [x] Test checks all 25 employees against `EARLIEST_HIRE` and `AS_OF`, imported, not retyped
+- [x] Seen failing on a planted code bug (employee 100004 → 2031-05-30; golden → 2021-11-03)
+- [x] pytest + ruff pass; PR #52 merged with `closes #47` (after two tries at the keyword), #47 closed
+- [ ] `/review` in a new chat (skipped; raise at the sprint review)
+- Also shipped: PR #51 (learning-log table fix so the hub shows Days 5–7; M0 ticked). `/quiz` 5/5
 
 </details>
 
@@ -247,7 +146,9 @@ Whatever `docs/REVIEW_QUEUE.md` shows as due, most-missed first. Likely: false p
 ---
 
 <details>
-<summary><b>NEXT +1 · Day 9 · Issue #14: make the generator a package (<code>python -m generator</code>)</b></summary>
+<summary><b>NEXT · Day 9 · Issue #14: make the generator a package (<code>python -m generator</code>)</b></summary>
+
+> **Sprint review first** (due: two weeks from Nov 22). What shipped, skills matrix, one stretch ticket, docs cleanup (CLAUDE.md section 6). If it fills the session, #14 moves to Day 10 and #13 part 1 to Day 11. Warm-up if there's time: #36 (`Closes #N`, 5 misses). Coaching rule 2 half-fires: on #14, ask before telling and give hints only after a real try. Local `main` is stale: branch from `origin/main` (step 0 below) or pull `main` after committing.
 
 <details>
 <summary>🎯 Goal and why it matters</summary>
@@ -371,7 +272,7 @@ Whatever `docs/REVIEW_QUEUE.md` shows as due that day, most-missed first. Likely
 ---
 
 <details>
-<summary><b>LATER · Issue #13 part 1: an org catalog and a department for every employee</b></summary>
+<summary><b>NEXT +1 · Day 10 · Issue #13 part 1: an org catalog and a department for every employee</b></summary>
 
 <details>
 <summary>🎯 Goal and why it matters</summary>

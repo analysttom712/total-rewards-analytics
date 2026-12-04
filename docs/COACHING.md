@@ -14,7 +14,7 @@ How I learn best, written down so every session builds on the last. `/standup` r
 - **Show the data before using it.** Print or show the actual row, dict or table before asking me to pull a value out of it.
 - **Say where every value comes from.** Show the object and the exact lookup, not just "it's already in `job_row`."
 - **Real names for symbols.** Tell me what `""` *is* (a string literal), not just what it does. Add it to `docs/GLOSSARY.md`.
-- **Name the window.** Always say whether I'm in the terminal, editor or GitHub, and which file.
+- **Name the window.** Always say whether I'm in the terminal, editor or GitHub, and which file. Before any `git diff` or `git log`, say that a `:` at the bottom is Git's pager and **q** quits it (Day 8: pasted pager screens twice).
 - **Diagrams go in a `text` box,** never a code box. Code boxes get run as commands.
 
 ## 2. Code steps
@@ -35,7 +35,7 @@ Each build step gives:
 
 ## 3. Before acting or reviewing
 
-- **Verify state first:** which file I'm editing, `git status`, whether the PR is merged, and whether **CI** passed (`gh pr checks`). Do this before deleting, reviewing, calling something shipped or giving the next step. Day 6 passed on Windows and failed on Linux CI.
+- **Verify state first:** which file I'm editing, `git status`, whether the PR is merged, whether **CI** passed (`gh pr checks`) and whether the PR links its issue (`gh pr view N --json closingIssuesReferences`; Day 8 shipped `____ #47`). Do this before deleting, reviewing, calling something shipped or giving the next step. Day 6 passed on Windows and failed on Linux CI.
 - **Read the disk, not my pastes.** Claude reads files and runs read-only checks itself. I paste only the output of something I just ran, and I label a guess as "predicted", never as output. If I paste the command or the code instead of its output (4 times on Day 6, 2 on Day 7), the tutor checks the disk and asks for the output. On the first odd or repeated paste, check the file on disk. An editor tab with a white dot isn't on disk yet: Git, pytest and Claude can't see it.
 - **Handle known risks at standup,** not mid-build: AI inline suggestions off (`.vscode/settings.json`); the venv active (`(.venv)` in the prompt, or `.venv\Scripts\Activate.ps1`); Ctrl+S before every terminal command (or File → Auto Save, my call).
 
@@ -89,6 +89,7 @@ One row per session (filled in by `/wrap`). Keep the last 10 rows; at sprint rev
 | 2026-11-26 | 005 | 50% (/quiz 2.5/5) | partial code (`assert` line of test 3) | 3 / 1 | Shipped #9. Test 3 took 4 tries; read KeyError, ValueError and the assert numbers himself. One prediction reported as output; one wrong-spot paste |
 | 2026-11-28 | 006 | 90% (/quiz 4.5/5) | bigger hint (test key and golden date) | 1 / 1 (+2 fixed without reading: `I001`, `ValueError`) | PR #46 open, CI red on Linux. Built a termination date ahead of the ticket, then removed it. `Closes #19` with no hint. Skipped most predictions |
 | 2026-12-02 | 007 | 100% (wrap 3/3) | bigger hint (three-names table; fix table for the 2 new lines) | 2 / 0 (Git overwrite error, CI `E` line) | Found a Linux-only cause from CI evidence and read the library's platform switch himself. Review question ✗; wrong-spot replace; string literal again (`'window_days'`) |
+| 2026-12-03 | 008 | 100% (/quiz 5/5) | bigger hint (count line; the `Closes` keyword) | 1 / 2 (read `TypeError: unhashable` himself; the pager `:` and an unclosed `"` were tool trouble, explained) | Shipped #47 (PR #52) and #51. Every prediction right. Both standup misses came right (transform once via the trace table, constant vs literal). `Closes #N` 5th miss |
 
 Days 1–3 error counts are estimates (`~`); counted exactly from Day 4.
 
@@ -103,7 +104,7 @@ Hint rungs: **nudge** → **bigger hint** → **partial code**.
 - A concept missed 3 times → its own mini-ticket (see `docs/REVIEW_QUEUE.md`).
 - Errors I read myself goes up → hand me error reading first, before any hint.
 
-**Current status (after Day 7, 2026-12-02):** last 3 rows are Day 5 (50%), Day 6 (90%) and Day 7 (100%). **None fires.** Quiz average 80% (rule 2 needs *above* 80% *and* nudge-level steps; Days 6–7 topped out at a bigger hint). Errors read alone went up (1 → 2), so rule 4 holds: hand over error reading first, before any hint. Rule 3: "apply a transform once" hit 3 misses → mini-ticket #49. Constant name vs string literal is at 2 misses (watch it in #47). Keep #47 at one worked example per step.
+**Current status (after Day 8, 2026-12-03):** last 3 rows are Day 6 (90%), Day 7 (100%) and Day 8 (100%). **Rule 2 half-fires:** the quiz average is 97%, and on Day 8 most steps needed no hint or a nudge, but Days 6–7 topped out at a bigger hint. Apply it lightly on #14: ask before telling, give the nudge only after a real try, no worked example unless he asks. Rule 3: `Closes #N` is at 5 misses and mini-ticket #36 already exists, so it's the next warm-up. Rule 4: errors read alone fell (2 → 1), so keep handing over error reading first.
 
 ## 9. Retro log
 
@@ -118,3 +119,4 @@ Two lines per session: what clicked, what to change. Newest at the bottom. Keep 
 - **2026-11-26 (Day 5):** Clicked: `DISTINCTCOUNT = COUNTROWS` for `set`; watching my own test fail on a planted bug, then writing the failure as a sentence for the PR. Change: the tutor checks a planted bug can actually fail the test before giving it (it didn't the first time); I label predictions as predictions; name the exact characters in a replace.
 - **2026-11-28 (Day 6):** Clicked: the window diagram (the start slides, so every date moves); the three-names table for constant vs dict key; staging by name; naming `--amend` himself. Change: the tutor simulates the exact planted bug (it handed over one that couldn't fail); predictions get their own message; checks labelled "git prints:" so they aren't typed in; check CI before calling it shipped.
 - **2026-12-02 (Day 7):** Clicked: "the first field that differs is where it split" (traced CI log → printed dict → library source himself); predicting a git error before running it; the three-names table again for `first` vs `employees` vs `build_employees`. Change: quote the line that stays above a replace; when a `print` passes, ask "what did it print?" before moving on (`print(build_employees)` passed silently).
+- **2026-12-03 (Day 8):** Clicked: the in / does / out trace table ("apply once" finally landed); "A fails, but is that the right result?" for one source of truth; predicting Git's refusal before running it. Change: check the PR links its issue before calling it shipped (the blank shipped twice); warn about the pager before `git diff`; keep the fresh-chat `/review` or drop it at the sprint review (skipped on #46 and #52).

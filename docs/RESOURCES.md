@@ -60,6 +60,8 @@ Curated links by topic. `/standup` picks 2–3 for the day's concept; add new on
 - [Faker docs](https://faker.readthedocs.io/): search the site for `date_between` (the old direct link to the date_time provider page now returns 404).
 - [Python docs: `datetime`](https://docs.python.org/3/library/datetime.html): the "date Objects" section, `date(year, month, day)` and `timedelta` (#19).
 - [PowerShell: `Get-FileHash`](https://learn.microsoft.com/powershell/module/microsoft.powershell.utility/get-filehash): the first example; same hash = identical file (#19).
+- [GitHub docs: events that trigger workflows, `pull_request`](https://docs.github.com/en/actions/reference/workflows-and-actions/events-that-trigger-workflows#pull_request): the default activity types, opened, synchronize, reopened (Day 8).
+- [GitHub Status](https://www.githubstatus.com/): check here when CI won't start or the API returns 5xx (Day 8).
 - [VS Code docs](https://code.visualstudio.com/docs)
 
 </details>

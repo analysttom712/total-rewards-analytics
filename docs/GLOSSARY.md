@@ -177,5 +177,13 @@ Every symbol and term I've met, with its **real name**, what it does, and what i
 | **`random.randint(a, b)` vs `random.uniform(a, b)`** | `randint`: a random whole number, both ends included. `uniform`: a random decimal. Two different calls, so the same seed gives different results. | Rounding to whole days vs keeping hours: same inputs, different totals. |
 | **`.days`** (`(AS_OF - EARLIEST_HIRE).days`) | Subtracting two dates gives a `timedelta`; `.days` reads it as a whole number (3,652 here). | DAX `DATEDIFF(start, end, DAY)`. |
 | **symptom fix vs cause fix** | Changing the expected value until a test passes hides the bug. Fixing why two runs differ removes it. | Plugging a recon difference vs finding the missing entry. |
+| **import several names** (`from hello_employee import AS_OF, EARLIEST_HIRE, build_employees`) | One import statement can bring in several names from a module, separated by commas. The test then reads the generator's own constants. | Linking a cell to the source workbook instead of copying the number into yours. |
+| **range rule** (dbt: `accepted_range`) | A check that every value sits between a low and a high limit. | "No transaction dated after period end" on a close checklist. |
+| **inclusive bounds** (`a <= x <= b`) | Both ends count: `x == a` and `x == b` pass. `<` would leave the end out. | SQL `BETWEEN`; a pay period that includes its last day. |
+| **hashable / `unhashable type`** | A set (and a dict key) needs a fixed fingerprint of each item. Numbers and strings have one; a dict can change, so `set(list_of_dicts)` raises `TypeError: unhashable type: 'dict'`. | You can de-duplicate on the Employee ID column, not on the whole row object. |
+| **remote-tracking branch** (`origin/main`) | Your computer's copy of GitHub's `main` as of the last `git fetch`. You can branch from it when your local `main` is behind. | The bank's posted balance vs your own ledger that hasn't been updated. |
+| **pager** (`less`) | The scroll-through viewer Git uses for long output. A `:` at the bottom means it's waiting: Space scrolls, **q** quits. | A report preview you have to close before you can type again. |
+| **`pull_request` event types** | A workflow `on: pull_request` runs when a PR is **opened**, gets a new push (**synchronize**) or is **reopened**. Editing the body, labels or comments doesn't run it. | A recon that re-runs when new data posts, not when someone edits the cover memo. |
+| **status page / 5xx error** | `githubstatus.com` shows outages. An HTTP 5xx (e.g. `502`) means the server failed, not your request. | Checking whether the carrier's portal is down before re-sending your file. |
 
 </details>
